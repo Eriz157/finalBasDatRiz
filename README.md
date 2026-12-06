@@ -65,8 +65,6 @@ Platform ini memiliki lima peran (guest, peserta, anggota panitia, admin event, 
 
 ## 🖼 Tampilan
 
-> 📸 Tambahkan tangkapan layar aplikasi di bagian ini, misalnya dengan menaruh gambar di `docs/screenshots/` lalu menautkannya.
-
 ### Tiket
 <img width="1434" height="791" alt="Screenshot 2026-12-06 at 22 35 15" src="https://github.com/user-attachments/assets/07902a48-bb83-4a13-b0c3-98c4edb58001" />
 
