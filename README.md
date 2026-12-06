@@ -1,4 +1,5 @@
 <h1 align="center">🎉 SerunyaKampus</h1>
+<img width="1176" height="732" alt="Screenshot 2026-12-06 at 22 33 27" src="https://github.com/user-attachments/assets/f4c87076-1f70-4f04-83f7-fa09a2ee57fa" />
 
 <p align="center">
   <img src="https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js">
@@ -66,17 +67,17 @@ Platform ini memiliki lima peran (guest, peserta, anggota panitia, admin event, 
 
 > 📸 Tambahkan tangkapan layar aplikasi di bagian ini, misalnya dengan menaruh gambar di `docs/screenshots/` lalu menautkannya.
 
-### Beranda
-<!-- ![Beranda](docs/screenshots/beranda.png) -->
+### Tiket
+<img width="1434" height="791" alt="Screenshot 2026-12-06 at 22 35 15" src="https://github.com/user-attachments/assets/07902a48-bb83-4a13-b0c3-98c4edb58001" />
 
-### Daftar Event
-<!-- ![Daftar Event](docs/screenshots/events.png) -->
+### Daftar event
+<img width="1440" height="718" alt="Screenshot 2026-12-06 at 22 34 42" src="https://github.com/user-attachments/assets/9f018adc-e354-47ad-b595-76a4a4689524" />
 
-### Dashboard
-<!-- ![Dashboard](docs/screenshots/dashboard.png) -->
+### Pemateri
+<img width="1440" height="807" alt="Screenshot 2026-12-06 at 22 36 22" src="https://github.com/user-attachments/assets/a4e4d890-e7d7-4679-ba2e-3ecb68ce5fc2" />
 
-### Tiket 3D
-<!-- ![Tiket](docs/screenshots/tiket.png) -->
+### Program Acara
+<img width="1440" height="707" alt="Screenshot 2026-12-06 at 22 36 50" src="https://github.com/user-attachments/assets/666f7ed6-6b53-4526-bbf6-ddde39c088bc" />
 
 ---
 
