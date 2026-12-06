@@ -1,3 +1,15 @@
+-- SerunyaKampus: skema database lengkap (gabungan dari migrasi 001 sampai 005).
+-- Dipakai untuk database baru. Tidak ada ALTER: semua tabel dan kolom sudah dalam bentuk akhir.
+--
+-- Perubahan yang sudah tergabung:
+--   * Role Ketua Panitia dilebur ke Admin Event (event_members.role_key hanya 'anggota')
+--   * Pemateri menjadi data event (tabel speakers dan event_speakers), bukan akun login;
+--     tabel invitations dan materials dihapus, sertifikat hanya untuk peserta
+--   * Pemateri punya asal instansi dan kontak (speakers.affiliation, speakers.contact)
+--   * Privilege mahasiswa Unhas: events.student_price, student_verifications,
+--     registrations.amount dan registrations.price_type
+
+-- ---------- Akun, role, dan sesi ----------
 CREATE TABLE roles (
   key TEXT PRIMARY KEY CHECK (key ~ '^[a-z][a-z0-9_]{2,30}$'),
   name TEXT NOT NULL,
@@ -48,6 +60,8 @@ CREATE TABLE password_resets (
   user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   expires_at TIMESTAMPTZ NOT NULL
 );
+
+-- ---------- Event ----------
 CREATE TABLE categories (
   id SERIAL PRIMARY KEY,
   name TEXT NOT NULL UNIQUE,
@@ -71,24 +85,13 @@ CREATE TABLE events (
   attendance_code TEXT NOT NULL,
   featured BOOLEAN NOT NULL DEFAULT false,
   created_by INT REFERENCES users(id) ON DELETE SET NULL,
+  -- harga mahasiswa Unhas: NULL = tanpa potongan, 0 = gratis
+  student_price INT CHECK (student_price IS NULL OR student_price >= 0),
   CHECK (ends_at >= starts_at)
 );
 CREATE TABLE event_admins (
   event_id INT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
   user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  PRIMARY KEY (event_id, user_id)
-);
-CREATE TABLE divisions (
-  id SERIAL PRIMARY KEY,
-  event_id INT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
-  name TEXT NOT NULL,
-  UNIQUE (event_id, name)
-);
-CREATE TABLE event_members (
-  event_id INT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
-  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  role_key TEXT NOT NULL CHECK (role_key IN ('ketua','anggota')),
-  division_id INT REFERENCES divisions(id) ON DELETE SET NULL,
   PRIMARY KEY (event_id, user_id)
 );
 CREATE TABLE sessions_program (
@@ -100,56 +103,39 @@ CREATE TABLE sessions_program (
   ends_at TIMESTAMPTZ NOT NULL,
   CHECK (ends_at > starts_at)
 );
-CREATE TABLE invitations (
+
+-- ---------- Pemateri (data event, bukan akun) ----------
+CREATE TABLE speakers (
   id SERIAL PRIMARY KEY,
-  event_id INT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
-  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  session_id INT REFERENCES sessions_program(id) ON DELETE SET NULL,
-  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','accepted','declined')),
-  attendance_confirmed BOOLEAN NOT NULL DEFAULT false,
-  can_view_participants BOOLEAN NOT NULL DEFAULT false,
-  UNIQUE (event_id, user_id)
-);
-CREATE TABLE files (
-  id SERIAL PRIMARY KEY,
-  owner_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  key TEXT UNIQUE,
   name TEXT NOT NULL,
-  mime TEXT NOT NULL,
-  data BYTEA NOT NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-CREATE TABLE materials (
-  id SERIAL PRIMARY KEY,
-  invitation_id INT NOT NULL REFERENCES invitations(id) ON DELETE CASCADE,
-  file_id INT NOT NULL REFERENCES files(id) ON DELETE CASCADE
-);
-CREATE TABLE registrations (
-  id SERIAL PRIMARY KEY,
-  event_id INT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
-  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  note TEXT NOT NULL DEFAULT '',
-  status TEXT NOT NULL CHECK (status IN ('awaiting_payment','pending','confirmed','rejected','cancelled')),
-  proof_file_id INT REFERENCES files(id) ON DELETE SET NULL,
-  ticket_code TEXT UNIQUE,
-  attended_at TIMESTAMPTZ,
+  expertise TEXT NOT NULL DEFAULT '',
+  bio TEXT NOT NULL DEFAULT '',
+  photo TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  UNIQUE (event_id, user_id)
+  affiliation TEXT NOT NULL DEFAULT '',
+  contact TEXT NOT NULL DEFAULT ''
 );
-CREATE TABLE certificates (
+CREATE TABLE event_speakers (
   id SERIAL PRIMARY KEY,
   event_id INT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
-  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  kind TEXT NOT NULL CHECK (kind IN ('peserta','pemateri')),
-  code TEXT NOT NULL UNIQUE,
-  issued_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  UNIQUE (event_id, user_id, kind)
+  speaker_id INT NOT NULL REFERENCES speakers(id) ON DELETE CASCADE,
+  session_id INT REFERENCES sessions_program(id) ON DELETE SET NULL,
+  UNIQUE (event_id, speaker_id)
 );
-CREATE TABLE reviews (
+
+-- ---------- Kepanitiaan ----------
+CREATE TABLE divisions (
+  id SERIAL PRIMARY KEY,
+  event_id INT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  UNIQUE (event_id, name)
+);
+CREATE TABLE event_members (
   event_id INT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
   user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  rating INT NOT NULL CHECK (rating BETWEEN 1 AND 5),
-  comment TEXT NOT NULL DEFAULT '',
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  role_key TEXT NOT NULL DEFAULT 'anggota' CHECK (role_key = 'anggota'),
+  division_id INT REFERENCES divisions(id) ON DELETE SET NULL,
   PRIMARY KEY (event_id, user_id)
 );
 CREATE TABLE tasks (
@@ -165,6 +151,16 @@ CREATE TABLE tasks (
   FOREIGN KEY (event_id, assignee_id) REFERENCES event_members(event_id, user_id) ON DELETE CASCADE,
   FOREIGN KEY (division_id) REFERENCES divisions(id) ON DELETE SET NULL
 );
+
+-- ---------- Berkas ----------
+CREATE TABLE files (
+  id SERIAL PRIMARY KEY,
+  owner_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  mime TEXT NOT NULL,
+  data BYTEA NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 CREATE TABLE task_updates (
   id SERIAL PRIMARY KEY,
   task_id INT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
@@ -174,6 +170,58 @@ CREATE TABLE task_updates (
   file_id INT REFERENCES files(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- ---------- Pendaftaran, sertifikat, ulasan ----------
+CREATE TABLE registrations (
+  id SERIAL PRIMARY KEY,
+  event_id INT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  note TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL CHECK (status IN ('awaiting_payment','pending','confirmed','rejected','cancelled')),
+  proof_file_id INT REFERENCES files(id) ON DELETE SET NULL,
+  ticket_code TEXT UNIQUE,
+  attended_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  -- harga yang benar-benar harus dibayar peserta saat mendaftar
+  amount INT NOT NULL DEFAULT 0 CHECK (amount >= 0),
+  price_type TEXT NOT NULL DEFAULT 'normal' CHECK (price_type IN ('normal','mahasiswa')),
+  UNIQUE (event_id, user_id)
+);
+CREATE TABLE certificates (
+  id SERIAL PRIMARY KEY,
+  event_id INT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind = 'peserta'),
+  code TEXT NOT NULL UNIQUE,
+  issued_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (event_id, user_id, kind)
+);
+CREATE TABLE reviews (
+  event_id INT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  rating INT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  comment TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (event_id, user_id)
+);
+
+-- ---------- Verifikasi mahasiswa Universitas Hasanuddin ----------
+CREATE TABLE student_verifications (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+  nim TEXT NOT NULL,
+  ktm_file_id INT REFERENCES files(id) ON DELETE SET NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected','revoked')),
+  note TEXT NOT NULL DEFAULT '',
+  reviewed_by INT REFERENCES users(id) ON DELETE SET NULL,
+  reviewed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+-- satu NIM hanya boleh dipakai satu akun yang sedang aktif/menunggu
+CREATE UNIQUE INDEX one_nim ON student_verifications (upper(nim)) WHERE status IN ('pending','approved');
+
+-- ---------- Komunikasi, log, dan konfigurasi ----------
 CREATE TABLE meetings (
   id SERIAL PRIMARY KEY,
   event_id INT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
@@ -224,6 +272,8 @@ CREATE TABLE issues (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+
+-- ---------- Indeks ----------
 CREATE INDEX ON registrations (user_id);
 CREATE INDEX ON notifications (user_id, read_at);
 CREATE INDEX ON activity_logs (user_id, created_at DESC);
