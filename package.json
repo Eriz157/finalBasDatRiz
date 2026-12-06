@@ -1,0 +1,28 @@
+{
+  "name": "campus-event",
+  "version": "1.0.0",
+  "private": true,
+  "engines": { "node": ">=20.9" },
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "db:migrate": "node scripts/db.mjs migrate",
+    "db:seed": "node scripts/db.mjs seed",
+    "db:reset": "node scripts/db.mjs reset",
+    "test": "node --test test/*.test.mjs",
+    "db:foto": "node scripts/db.mjs foto",
+    "db:check": "node scripts/db.mjs check"
+  },
+  "dependencies": {
+    "@fontsource-variable/nunito": "^5.3.0",
+    "@fontsource/titan-one": "^5.3.0",
+    "bcryptjs": "^3.0.3",
+    "next": "^16.5.0",
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}
